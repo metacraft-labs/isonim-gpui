@@ -57,3 +57,6 @@ build/
 # Loading-boundary suite binaries.
 tests/test_loading_boundary_conformance
 tests/test_loading_fallback
+
+# The grep gate on the retired async APIs.
+tests/test_no_legacy_isonim_apis

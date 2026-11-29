@@ -147,7 +147,13 @@ test-loading-boundary:
     LD_LIBRARY_PATH=rust/target/debug:${LD_LIBRARY_PATH:-} nim c -r --nimcache:nimcache/test_loading_boundary_conformance tests/test_loading_boundary_conformance.nim
     LD_LIBRARY_PATH=rust/target/debug:${LD_LIBRARY_PATH:-} nim c -r --nimcache:nimcache/test_loading_fallback tests/test_loading_fallback.nim
 
-test-all: check-exported-symbols rust-test test test-cross test-integration test-structural test-reactive-root test-reconciler test-window-backend test-loading-boundary
+# No source or test names IsoNim's retired resource, suspense or transition
+# APIs, and no IsoNim file keeps hand-written async state (generation
+# counters, pending signals, loading phase enums). Reads the sources only.
+test-no-legacy-apis:
+    nim c -r --nimcache:nimcache/test_no_legacy_isonim_apis tests/test_no_legacy_isonim_apis.nim
+
+test-all: check-exported-symbols rust-test test test-cross test-integration test-structural test-reactive-root test-reconciler test-window-backend test-loading-boundary test-no-legacy-apis
 
 # Run the GUI tests, including the windowed pixel case, under headless
 # sway. THIS IS THE GUI LANE. (RS-M14b)
