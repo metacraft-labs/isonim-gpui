@@ -97,6 +97,9 @@ UNITTEST_SUITES=(
 	# (this lane links the featureless shim, which must answer 0) and
 	# `display_session`'s mirror of GPUI's Linux platform choice.
 	tests/test_window_backend.nim
+	# The loading boundary (`isonim_gpui/loading`): isonim's conformance
+	# suite, the seven scenarios every renderer runs over its own backend.
+	tests/test_loading_boundary_conformance.nim
 )
 ASSERT_SCRIPTS=(
 	tests/test_basic.nim
@@ -309,7 +312,13 @@ BENCHMARKS=(
 #       `29c6c6a` +1 (`test_input_focus`: a key event's platform time)
 #     `936f27d`'s text-decoration case is in `gpui_app.rs`, which the default
 #     build does not compile; it is counted by the `--with-gpui` arms.
-EXPECTED_CASES=419
+# 2026-11-29, written LAST and from a run (trap 4c), at `48836f8` with the
+# loading boundary uncommitted: 426.
+#   * 419 at `48836f8` unmodified (measured: the lane OK, with and without
+#     `--with-gpui`), so no drift this time.
+#   * 419 -> 426 is this change: `test_loading_boundary_conformance`'s seven
+#     cases (isonim's loading-boundary conformance suite over the shim).
+EXPECTED_CASES=426
 
 total_cases=0
 failed_steps=()
