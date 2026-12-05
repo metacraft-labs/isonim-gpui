@@ -330,7 +330,12 @@ BENCHMARKS=(
 #     shim's element tree).
 #   * 431 -> 439: `test_no_legacy_isonim_apis`'s eight cases (the grep gate
 #     on the retired async APIs, with its planted controls).
-EXPECTED_CASES=439
+# 2026-12-05, from a run at `3883f9d` (isonim pinned at `dc62a0bf`): 441.
+#   * 439 -> 441: `test_loading_boundary_conformance`'s seven cases became
+#     nine. isonim's shared conformance suite gained two scenarios between
+#     the pins `db4c4a4c` and `dc62a0bf` (isonim `a903da00`, `d3a00ab5`).
+#     No other subject's count moved.
+EXPECTED_CASES=441
 
 total_cases=0
 failed_steps=()
