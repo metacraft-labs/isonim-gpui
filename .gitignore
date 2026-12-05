@@ -42,6 +42,8 @@ tests/test_gpui_reconciler_identity
 # `keymap/` directory from git. Prefer a longer explicit list to a clever glob.
 tests/test_input_focus
 tests/test_gui_keyboard
+tests/test_gui_keyboard_no_keymap
+tests/test_gui_conic
 tests/test_window_environment
 tests/test_window_backend
 tests/test_nimcache_is_worktree_local
@@ -53,3 +55,10 @@ tests/test_nimcache_is_worktree_local
 # (`scripts/build-virtual-pointer.sh` builds into build/).
 tests/test_gui_borders
 build/
+
+# Loading-boundary suite binaries.
+tests/test_loading_boundary_conformance
+tests/test_loading_fallback
+
+# The grep gate on the retired async APIs.
+tests/test_no_legacy_isonim_apis

@@ -97,6 +97,16 @@ UNITTEST_SUITES=(
 	# (this lane links the featureless shim, which must answer 0) and
 	# `display_session`'s mirror of GPUI's Linux platform choice.
 	tests/test_window_backend.nim
+	# The loading boundary (`isonim_gpui/loading`): isonim's conformance
+	# suite, the seven scenarios every renderer runs over its own backend.
+	tests/test_loading_boundary_conformance.nim
+	# The GPUI boundary's fallback as the shim's tree and the window see it:
+	# element identity in place, the content kept, repaints, disposal.
+	tests/test_loading_fallback.nim
+	# No source or test names IsoNim's retired resource, suspense or
+	# transition APIs, and no IsoNim file keeps hand-written async state.
+	# Reads the sources only; needs no shim.
+	tests/test_no_legacy_isonim_apis.nim
 )
 ASSERT_SCRIPTS=(
 	tests/test_basic.nim
@@ -309,7 +319,23 @@ BENCHMARKS=(
 #       `29c6c6a` +1 (`test_input_focus`: a key event's platform time)
 #     `936f27d`'s text-decoration case is in `gpui_app.rs`, which the default
 #     build does not compile; it is counted by the `--with-gpui` arms.
-EXPECTED_CASES=419
+# 2026-11-29, written LAST and from a run (trap 4c), at `48836f8` with the
+# loading boundary uncommitted: 426, then 431 with its fallback suite, then
+# 439 with the grep gate on the retired async APIs.
+#   * 419 at `48836f8` unmodified (measured: the lane OK, with and without
+#     `--with-gpui`), so no drift this time.
+#   * 419 -> 426 is this change: `test_loading_boundary_conformance`'s seven
+#     cases (isonim's loading-boundary conformance suite over the shim).
+#   * 426 -> 431: `test_loading_fallback`'s five cases (the fallback in the
+#     shim's element tree).
+#   * 431 -> 439: `test_no_legacy_isonim_apis`'s eight cases (the grep gate
+#     on the retired async APIs, with its planted controls).
+# 2026-12-05, from a run at `3883f9d` (isonim pinned at `dc62a0bf`): 441.
+#   * 439 -> 441: `test_loading_boundary_conformance`'s seven cases became
+#     nine. isonim's shared conformance suite gained two scenarios between
+#     the pins `db4c4a4c` and `dc62a0bf` (isonim `a903da00`, `d3a00ab5`).
+#     No other subject's count moved.
+EXPECTED_CASES=441
 
 total_cases=0
 failed_steps=()
