@@ -424,6 +424,42 @@ block styleApplication:
   gpui_reset_tree()
   echo "test_renderer: style application passed"
 
+# The colour a view passed is the style the shim stored, not an attribute
+# set beside it. Read it back through the same buffer convention as
+# `gpui_get_attribute`: the stored bytes, then the value after an overwrite,
+# and 0 for a property that was never set.
+block styleReadBack:
+  gpui_reset_tree()
+  let el = gpui_create_element("div".cstring)
+  assert el != nil, "createElement should return a node"
+
+  proc readStyle(node: GpuiElement; prop: string): tuple[n: uint64, value: string] =
+    let needed = gpui_get_style(node, prop.cstring, nil, 0)
+    if needed == 0:
+      return (0'u64, "")
+    var buf = newString(int(needed) + 1)
+    let n = gpui_get_style(node, prop.cstring, addr buf[0], uint64(buf.len))
+    buf.setLen(int(needed))
+    (n, buf)
+
+  gpui_set_style(el, "color".cstring, "#112233".cstring)
+  let first = readStyle(el, "color")
+  assert first.n == 7 and first.value == "#112233",
+    "style read-back should be '#112233', got: " & first.value
+
+  gpui_set_style(el, "color".cstring, "rgb(1, 2, 3)".cstring)
+  let second = readStyle(el, "color")
+  assert second.n == 12 and second.value == "rgb(1, 2, 3)",
+    "overwritten style should be 'rgb(1, 2, 3)', got: " & second.value
+
+  let missing = readStyle(el, "background")
+  assert missing.n == 0 and missing.value == "",
+    "a style that was never set should answer 0, got: " & $missing.n
+
+  gpui_destroy_element(el)
+  gpui_reset_tree()
+  echo "test_renderer: style read-back passed"
+
 # ===========================================================================
 # 11. Window compile-time type checks
 # ===========================================================================

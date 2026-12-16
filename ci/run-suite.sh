@@ -335,7 +335,13 @@ BENCHMARKS=(
 #     nine. isonim's shared conformance suite gained two scenarios between
 #     the pins `db4c4a4c` and `dc62a0bf` (isonim `a903da00`, `d3a00ab5`).
 #     No other subject's count moved.
-EXPECTED_CASES=441
+# 2026-12-16, from `cargo test` on this branch before the style read-back
+# (253 Rust cases) plus the one case this change adds. The Nim assertions
+# are a new `test_renderer` checkpoint (`style read-back passed`).
+#   * rust 253 -> 254: `lib.rs`'s `test_get_style_reads_the_stored_value`.
+#   * renderer checkpoints +1.
+#   441 -> 443.
+EXPECTED_CASES=443
 
 total_cases=0
 failed_steps=()
