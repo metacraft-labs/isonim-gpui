@@ -122,6 +122,7 @@ static:
   assert compiles(gpui_child_count(e))
   assert compiles(gpui_get_text_content(e, nil, 0.uint64))
   assert compiles(gpui_get_attribute(e, "name".cstring, nil, 0.uint64))
+  assert compiles(gpui_get_style(e, "color".cstring, nil, 0.uint64))
   assert compiles(gpui_nth_child(e, 0.uint64))
   assert compiles(gpui_get_tag(e, nil, 0.uint64))
   # The whole subtree in one call, and an id from it back to a handle.
@@ -354,6 +355,8 @@ static:
     var x: uint64 = gpui_get_text_content(e, nil, 0.uint64))
   assert compiles(block:
     var x: uint64 = gpui_get_attribute(e, "".cstring, nil, 0.uint64))
+  assert compiles(block:
+    var x: uint64 = gpui_get_style(e, "".cstring, nil, 0.uint64))
   assert compiles(block:
     var x: uint64 = gpui_get_tag(e, nil, 0.uint64))
 

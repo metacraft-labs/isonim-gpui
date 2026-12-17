@@ -864,6 +864,30 @@ pub extern "C" fn gpui_get_attribute(
     }
 }
 
+/// Get a style property from a node, exactly as `gpui_set_style` stored it.
+///
+/// Same buffer and return conventions as `gpui_get_attribute`: the number of
+/// bytes in the value (excluding the NUL), written into `buf` when one is
+/// provided, or 0 when the node is missing or the property was never set.
+#[no_mangle]
+pub extern "C" fn gpui_get_style(
+    node: *mut GpuiElement,
+    prop: *const c_char,
+    buf: *mut u8,
+    buf_len: u64,
+) -> u64 {
+    let node_id = unsafe { handle_to_node_id(node) };
+    if node_id.is_null() {
+        return 0;
+    }
+    let prop_str = unsafe { cstr_to_str(prop) };
+    let tree = lock_tree();
+    match tree.get(node_id).and_then(|n| n.styles.get(prop_str)) {
+        Some(value) => write_str_out(value, buf, buf_len),
+        None => 0,
+    }
+}
+
 /// The whole subtree under `root`, in ONE call: every node in pre-order
 /// (a node, then each of its children's subtrees in child order), each as
 ///
@@ -2221,6 +2245,41 @@ mod tests {
         gpui_destroy_element(node);
     }
 
+    #[test]
+    #[serial]
+    fn test_get_style_reads_the_stored_value() {
+        gpui_reset_tree();
+        let tag = c("div");
+        let prop = c("color");
+        let val1 = c("#112233");
+        let val2 = c("rgb(1, 2, 3)");
+        let missing = c("background");
+
+        let node = gpui_create_element(tag.as_ptr());
+        gpui_set_style(node, prop.as_ptr(), val1.as_ptr());
+
+        let mut buf = vec![0u8; 64];
+        let len = gpui_get_style(node, prop.as_ptr(), buf.as_mut_ptr(), 64);
+        assert_eq!(len, 7);
+        let result = unsafe { CStr::from_ptr(buf.as_ptr() as *const c_char) };
+        assert_eq!(result.to_str().unwrap(), "#112233");
+
+        gpui_set_style(node, prop.as_ptr(), val2.as_ptr());
+        let len = gpui_get_style(node, prop.as_ptr(), buf.as_mut_ptr(), 64);
+        assert_eq!(len, 12);
+        let result = unsafe { CStr::from_ptr(buf.as_ptr() as *const c_char) };
+        assert_eq!(result.to_str().unwrap(), "rgb(1, 2, 3)");
+
+        // A name that was never set is the same answer as a missing attribute.
+        assert_eq!(gpui_get_style(node, missing.as_ptr(), buf.as_mut_ptr(), 64), 0);
+        assert_eq!(
+            gpui_get_style(std::ptr::null_mut(), prop.as_ptr(), std::ptr::null_mut(), 0),
+            0
+        );
+
+        gpui_destroy_element(node);
+    }
+
     // -----------------------------------------------------------------------
     // Events
     // -----------------------------------------------------------------------
@@ -2404,12 +2463,19 @@ mod tests {
         gpui_append_child(node, text_node);
         let clip = c("button");
         crate::clipboard::gpui_write_clipboard(clip.as_ptr());
+        let style_prop = c("color");
+        let style_val = c("button");
+        gpui_set_style(node, style_prop.as_ptr(), style_val.as_ptr());
 
         let exports: Vec<(&str, Box<dyn Fn(*mut u8, u64) -> u64>)> = vec![
             ("gpui_get_tag", Box::new(move |b, n| gpui_get_tag(node, b, n))),
             ("gpui_get_attribute", Box::new({
                 let name = c("title");
                 move |b, n| gpui_get_attribute(node, name.as_ptr(), b, n)
+            })),
+            ("gpui_get_style", Box::new({
+                let prop = c("color");
+                move |b, n| gpui_get_style(node, prop.as_ptr(), b, n)
             })),
             ("gpui_get_text_content", Box::new(move |b, n| gpui_get_text_content(node, b, n))),
             ("gpui_clipboard_text", Box::new(|b, n| crate::clipboard::gpui_clipboard_text(b, n))),
@@ -2508,6 +2574,10 @@ mod tests {
         );
         assert_eq!(
             gpui_get_attribute(std::ptr::null_mut(), name.as_ptr(), std::ptr::null_mut(), 0),
+            0
+        );
+        assert_eq!(
+            gpui_get_style(std::ptr::null_mut(), name.as_ptr(), std::ptr::null_mut(), 0),
             0
         );
         assert_eq!(
