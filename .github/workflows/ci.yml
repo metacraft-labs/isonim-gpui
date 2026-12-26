@@ -49,6 +49,7 @@ concurrency:
 
 jobs:
   suite:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     name: Suite (${{ matrix.runner }})
     strategy:
       fail-fast: false
@@ -95,6 +96,7 @@ jobs:
         run: dev-exec ci/run-suite.sh
 
   suite-gpui:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     # The half of the lane that compiles GPUI itself: `cargo test
     # --features gpui-backend` (the 18 `TestAppContext` integration cases)
     # and `--features gpui-headless` (the 7 async-render and 4 pixel-capture
@@ -163,6 +165,7 @@ jobs:
         run: dev-exec ci/run-suite.sh --with-gpui
 
   gui-tests:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     # RS-M14b: the windowed path under a headless display server. This is
     # the one job that needs a compositor, and it is the one that has never
     # been observed here, so it is NOT yet folded into the lane and NOT
