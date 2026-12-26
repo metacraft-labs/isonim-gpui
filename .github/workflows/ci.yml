@@ -56,19 +56,22 @@ jobs:
         runner: [[self-hosted, linux, x64], [self-hosted, linux, arm64], [self-hosted, macos, arm64]]
     runs-on: ${{ matrix.runner }}
     steps:
-      # The manifest repo holding the workspace locks (metacraft-manifests)
-      # is private, so `secrets.GITHUB_TOKEN` cannot read it. Mint an
-      # installation token from the org's CI Token Provider app instead. The
-      # app id is an ORG VARIABLE and only the private key is a secret —
+      # A read-only token for the siblings setup-dev-env clones, at the
+      # revisions the committed `repro.lock` pins. The app id is an ORG
+      # VARIABLE and only the private key is a secret:
       # `secrets.CI_TOKEN_PROVIDER_APP_ID` does not exist and expands to the
       # empty string.
       - name: Generate CI token
         id: app-token
-        uses: actions/create-github-app-token@v1
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
         with:
           app-id: ${{ vars.CI_TOKEN_PROVIDER_APP_ID }}
           private-key: ${{ secrets.CI_TOKEN_PROVIDER_PRIVATE_KEY }}
           owner: metacraft-labs
+          repositories: |
+            isonim
+            nim-everywhere
+          permission-contents: read
 
       - uses: actions/checkout@v4
 
@@ -77,6 +80,10 @@ jobs:
         with:
           env-flavor: nix
           gh-token: ${{ steps.app-token.outputs.token }}
+          # The repositories the token reads.
+          repositories: |
+            isonim
+            nim-everywhere
           substituters: ${{ vars.SUBSTITUTERS }}
           trusted-public-keys: ${{ vars.TRUSTED_PUBLIC_KEYS }}
 
@@ -128,11 +135,15 @@ jobs:
     steps:
       - name: Generate CI token
         id: app-token
-        uses: actions/create-github-app-token@v1
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
         with:
           app-id: ${{ vars.CI_TOKEN_PROVIDER_APP_ID }}
           private-key: ${{ secrets.CI_TOKEN_PROVIDER_PRIVATE_KEY }}
           owner: metacraft-labs
+          repositories: |
+            isonim
+            nim-everywhere
+          permission-contents: read
 
       - uses: actions/checkout@v4
 
@@ -141,6 +152,10 @@ jobs:
         with:
           env-flavor: nix
           gh-token: ${{ steps.app-token.outputs.token }}
+          # The repositories the token reads.
+          repositories: |
+            isonim
+            nim-everywhere
           substituters: ${{ vars.SUBSTITUTERS }}
           trusted-public-keys: ${{ vars.TRUSTED_PUBLIC_KEYS }}
 
@@ -217,11 +232,15 @@ jobs:
     steps:
       - name: Generate CI token
         id: app-token
-        uses: actions/create-github-app-token@v1
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
         with:
           app-id: ${{ vars.CI_TOKEN_PROVIDER_APP_ID }}
           private-key: ${{ secrets.CI_TOKEN_PROVIDER_PRIVATE_KEY }}
           owner: metacraft-labs
+          repositories: |
+            isonim
+            nim-everywhere
+          permission-contents: read
 
       - uses: actions/checkout@v4
 
@@ -230,6 +249,10 @@ jobs:
         with:
           env-flavor: nix
           gh-token: ${{ steps.app-token.outputs.token }}
+          # The repositories the token reads.
+          repositories: |
+            isonim
+            nim-everywhere
           substituters: ${{ vars.SUBSTITUTERS }}
           trusted-public-keys: ${{ vars.TRUSTED_PUBLIC_KEYS }}
 
