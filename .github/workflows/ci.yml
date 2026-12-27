@@ -48,13 +48,25 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The Linux arm64 jobs run on GitHub's own ARM runners. The called workflow
+  # makes the choice, with a self-hosted runner as the fallback. They are jobs
+  # of their own, which name no secret.
+  choose-linux-arm64:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+    uses: metacraft-labs/devops-modules/.github/workflows/reusable-choose-runner.yml@146ea35853f859bcf78cc5da7fa53705a825da30
+    with:
+      preferred: ubuntu-24.04-arm
+      fallback: '["self-hosted","linux","arm64"]'
+
   suite:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     name: Suite (${{ matrix.runner }})
     strategy:
       fail-fast: false
       matrix:
-        runner: [[self-hosted, linux, x64], [self-hosted, linux, arm64], [self-hosted, macos, arm64]]
+        runner: [[self-hosted, linux, x64], [self-hosted, macos, arm64]]
     runs-on: ${{ matrix.runner }}
     steps:
       # A read-only token for the siblings setup-dev-env clones, at the
@@ -95,6 +107,29 @@ jobs:
       - name: Test suite (core)
         run: dev-exec ci/run-suite.sh
 
+  # `suite` on Linux arm64. It names no secret: its token is the job's own,
+  # which can only read.
+  suite-linux-arm64:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: choose-linux-arm64
+    permissions:
+      contents: read
+    name: Suite (linux-arm64)
+    runs-on: ${{ fromJSON(needs.choose-linux-arm64.outputs.runs_on) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup dev env (clones .github/sibling-repos at lock revisions)
+        uses: metacraft-labs/metacraft-github-actions/setup-dev-env@dev
+        with:
+          env-flavor: nix
+          gh-token: ${{ github.token }}
+          substituters: ${{ vars.SUBSTITUTERS }}
+          trusted-public-keys: ${{ vars.TRUSTED_PUBLIC_KEYS }}
+
+      - name: Test suite (core)
+        run: dev-exec ci/run-suite.sh
+
   suite-gpui:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     # The half of the lane that compiles GPUI itself: `cargo test
@@ -132,7 +167,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [[self-hosted, linux, x64], [self-hosted, linux, arm64], [self-hosted, macos, arm64]]
+        runner: [[self-hosted, linux, x64], [self-hosted, macos, arm64]]
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Generate CI token
@@ -158,6 +193,29 @@ jobs:
           repositories: |
             isonim
             nim-everywhere
+          substituters: ${{ vars.SUBSTITUTERS }}
+          trusted-public-keys: ${{ vars.TRUSTED_PUBLIC_KEYS }}
+
+      - name: Test suite (core + GPUI-linking builds)
+        run: dev-exec ci/run-suite.sh --with-gpui
+
+  # `suite-gpui` on Linux arm64. It names no secret: its token is the job's own,
+  # which can only read.
+  suite-gpui-linux-arm64:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: choose-linux-arm64
+    permissions:
+      contents: read
+    name: Suite incl. GPUI (linux-arm64)
+    runs-on: ${{ fromJSON(needs.choose-linux-arm64.outputs.runs_on) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup dev env (clones .github/sibling-repos at lock revisions)
+        uses: metacraft-labs/metacraft-github-actions/setup-dev-env@dev
+        with:
+          env-flavor: nix
+          gh-token: ${{ github.token }}
           substituters: ${{ vars.SUBSTITUTERS }}
           trusted-public-keys: ${{ vars.TRUSTED_PUBLIC_KEYS }}
 
@@ -213,11 +271,11 @@ jobs:
     # to the GPU one, so a runner with no usable `/dev/dri` is not
     # obviously disqualifying — `WLR_RENDERER=pixman` is CPU-only and is
     # what the script already uses by default. But `/dev/dri` presence
-    # inside `eph-linux-x64` / `eph-linux-arm64` guests has NOT been
-    # checked from here, and neither has arm64 specifically: every
-    # measurement above is x86-64. The first run of this job on the fleet
-    # is the experiment, and the job gates so that its answer is
-    # recorded rather than discarded.
+    # inside `eph-linux-x64` guests has NOT been checked from here, and
+    # neither has arm64, which `gui-tests-linux-arm64` runs on a
+    # GitHub-hosted runner: every measurement above is x86-64. The first
+    # run of each is the experiment, and the job gates so that its answer
+    # is recorded rather than discarded.
     #
     # NOT ADDED TO `eph-macos-arm64`. The capture is `grim`, i.e.
     # `zwlr_screencopy_manager_v1`, i.e. wlroots — there is no Wayland
@@ -230,7 +288,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [[self-hosted, linux, x64], [self-hosted, linux, arm64]]
+        runner: [[self-hosted, linux, x64]]
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Generate CI token
@@ -290,5 +348,51 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gui-test-recordings-${{ matrix.runner }}
+          path: target/test-recordings/
+          retention-days: 7
+
+  # `gui-tests` on Linux arm64. It names no secret: its token is the job's own,
+  # which can only read.
+  gui-tests-linux-arm64:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: choose-linux-arm64
+    permissions:
+      contents: read
+    name: GUI tests (headless sway) (linux-arm64)
+    runs-on: ${{ fromJSON(needs.choose-linux-arm64.outputs.runs_on) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup dev env (clones .github/sibling-repos at lock revisions)
+        uses: metacraft-labs/metacraft-github-actions/setup-dev-env@dev
+        with:
+          env-flavor: nix
+          gh-token: ${{ github.token }}
+          substituters: ${{ vars.SUBSTITUTERS }}
+          trusted-public-keys: ${{ vars.TRUSTED_PUBLIC_KEYS }}
+
+      - name: Report the guest's rendering environment
+        if: always()
+        run: |
+          dev-exec bash -c '
+            echo "--- /dev/dri ---"; ls -la /dev/dri 2>&1 || echo "(absent)"
+            echo "--- tools ---"
+            for t in sway grim wayland-info wf-recorder; do
+              printf "%-14s %s\n" "$t" "$(command -v "$t" || echo MISSING)"
+            done
+            echo "--- sway version ---"; sway --version 2>&1 || true
+          '
+
+      - name: Build shim with gpui-backend
+        run: dev-exec bash -c "cd rust && cargo build --features gpui-backend"
+
+      - name: Run GUI tests under headless sway
+        run: dev-exec just test-gui --record
+
+      - name: Upload test recordings
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gui-test-recordings-linux-arm64
           path: target/test-recordings/
           retention-days: 7
