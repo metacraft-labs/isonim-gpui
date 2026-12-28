@@ -342,7 +342,16 @@ BENCHMARKS=(
 #   * renderer checkpoints 23 -> 24: `test_renderer`'s `style read-back
 #     passed`.
 #   The `--with-gpui` arms passed too (310 and 278, not in this total).
-EXPECTED_CASES=443
+# 2026-12-28, written LAST and from a run (trap 4c), with the empty-attribute
+# presence query (`gpui_has_attribute`) uncommitted: 444.
+#   * 443 at `agents` unmodified would have been the previous figure; this
+#     run is 444 because rust 254 -> 255: `lib.rs`'s
+#     `test_has_attribute_distinguishes_empty_from_absent`.
+#   * `test_bindings` stays one checkpoint (it covers the new binding) and
+#     `test_renderer`'s empty-value checks sit in its tree-operations block.
+#   The GPUI reconciler identity suite (`tests/test_gpui_reconciler_identity.nim`)
+#   is still run by `just test-reconciler`, not by this lane, as before.
+EXPECTED_CASES=444
 
 total_cases=0
 failed_steps=()

@@ -313,6 +313,20 @@ block treeOperations:
   let removed = getAttribute(child1, "class")
   assert removed == "", "getAttribute after remove should return empty"
 
+  # `getAttribute` answers "" both when the name is absent and when it is
+  # present with an empty value. `hasAttribute` is the query that tells
+  # those two apart; a reconcile that skipped empty values could not.
+  r.setAttribute(child1, "class", "")
+  assert getAttribute(child1, "class") == "",
+    "getAttribute of a present empty value should still return empty"
+  assert hasAttribute(child1, "class"),
+    "hasAttribute should be true for a present empty value"
+  r.removeAttribute(child1, "class")
+  assert getAttribute(child1, "class") == "",
+    "getAttribute after remove should still return empty"
+  assert not hasAttribute(child1, "class"),
+    "hasAttribute should be false once the name is gone"
+
   # The whole subtree in one call: pre-order, each node's parent index and
   # its attributes in name order (an empty value kept) — the same answers
   # `childCount` / `nthChild` / `getAttribute` give one call at a time.

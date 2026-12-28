@@ -19,18 +19,24 @@
 ##
 ## ``GpuiElement`` is an opaque handle into the Rust shadow tree and the
 ## shim exports **no enumerate-attributes entry point** — only
-## ``gpui_get_attribute(name)``. So ``properties`` returns the values of
-## a TRACKED SET of names rather than everything the node carries, and
-## ``newTrackedGpuiReconciler`` is how a caller extends it.
+## ``gpui_get_attribute(name)`` and ``gpui_has_attribute(name)``. So
+## ``properties`` returns the values of a TRACKED SET of names rather
+## than everything the node carries, and ``newGpuiReconciler``'s
+## ``trackedProps`` argument is how a caller extends it.
+##
+## ``getAttribute`` answers "" both for a name that is absent and for
+## one set to "". ``properties`` therefore asks ``hasAttribute`` first
+## and records every present name, including one whose value is "".
 ##
 ## That is a real limitation and it is written here rather than
 ## discovered later: **an attribute outside the tracked set will not be
 ## updated by a reconcile**, because the diff cannot see that it
 ## changed. The default set covers what the IsoNim DSL emits today.
-## Widening it costs one FFI read per name per node per reconcile; the
-## alternative — a new ``gpui_attribute_names`` export — is a shim + Nim
-## binding + export-gate change and is the right fix if the tracked set
-## ever stops being enumerable.
+## Widening it costs one presence read per name per node per reconcile,
+## and a value read for each name that is present; the alternative — a
+## new ``gpui_attribute_names`` export — is a shim + Nim binding +
+## export-gate change and is the right fix if the tracked set ever
+## stops being enumerable.
 ##
 ## ## Identity
 ##
@@ -107,8 +113,12 @@ proc newGpuiReconciler*(trackedProps: seq[string] = defaultTrackedProps):
         result = initTable[string, string]()
         if n == nil: return
         for name in tracked:
-          let v = getAttribute(n, name)
-          if v.len > 0: result[name] = v
+          # Presence, not a non-empty value. `getAttribute` returns ""
+          # for both an absent name and one set to "", so a length check
+          # would drop `disabled=""` and a later reconcile could not see
+          # it appear, disappear, or change.
+          if hasAttribute(n, name):
+            result[name] = getAttribute(n, name)
         # TEXT IS A LEAF PROPERTY HERE, and the guard is not an
         # optimisation. ``gpui_get_text_content`` AGGREGATES the text of
         # every descendant, so without it a one-word edit deep in the

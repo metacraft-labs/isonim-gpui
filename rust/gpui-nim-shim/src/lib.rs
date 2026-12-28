@@ -864,6 +864,26 @@ pub extern "C" fn gpui_get_attribute(
     }
 }
 
+/// Whether `node` currently carries attribute `name`.
+///
+/// `gpui_get_attribute` returns 0 both when the name is absent and when it
+/// is present with an empty value, so a caller that needs to tell those
+/// apart asks this first. 1 when the attribute is present, 0 when it is
+/// not, when `node` is null, or when the node is not in the tree.
+#[no_mangle]
+pub extern "C" fn gpui_has_attribute(node: *mut GpuiElement, name: *const c_char) -> u8 {
+    let node_id = unsafe { handle_to_node_id(node) };
+    if node_id.is_null() {
+        return 0;
+    }
+    let name_str = unsafe { cstr_to_str(name) };
+    let tree = lock_tree();
+    match tree.get(node_id) {
+        Some(n) if n.attributes.contains_key(name_str) => 1,
+        _ => 0,
+    }
+}
+
 /// Get a style property from a node, exactly as `gpui_set_style` stored it.
 ///
 /// Same buffer and return conventions as `gpui_get_attribute`: the number of
@@ -2021,6 +2041,35 @@ mod tests {
         gpui_destroy_element(node);
     }
 
+    #[test]
+    #[serial]
+    fn test_has_attribute_distinguishes_empty_from_absent() {
+        gpui_reset_tree();
+        let tag = c("button");
+        let name = c("disabled");
+        let empty = c("");
+        let node = gpui_create_element(tag.as_ptr());
+
+        assert_eq!(gpui_has_attribute(node, name.as_ptr()), 0);
+        assert_eq!(
+            gpui_get_attribute(node, name.as_ptr(), std::ptr::null_mut(), 0),
+            0
+        );
+
+        gpui_set_attribute(node, name.as_ptr(), empty.as_ptr());
+        // Present with "": get_attribute still answers 0, has_attribute answers 1.
+        assert_eq!(gpui_has_attribute(node, name.as_ptr()), 1);
+        assert_eq!(
+            gpui_get_attribute(node, name.as_ptr(), std::ptr::null_mut(), 0),
+            0
+        );
+
+        gpui_remove_attribute(node, name.as_ptr());
+        assert_eq!(gpui_has_attribute(node, name.as_ptr()), 0);
+
+        gpui_destroy_element(node);
+    }
+
     /// Decode `gpui_snapshot_tree`'s bytes as (id, parent, attributes).
     fn decode_snapshot(bytes: &[u8]) -> Vec<(u64, u32, Vec<(String, String)>)> {
         let mut out = Vec::new();
@@ -2576,6 +2625,7 @@ mod tests {
             gpui_get_attribute(std::ptr::null_mut(), name.as_ptr(), std::ptr::null_mut(), 0),
             0
         );
+        assert_eq!(gpui_has_attribute(std::ptr::null_mut(), name.as_ptr()), 0);
         assert_eq!(
             gpui_get_style(std::ptr::null_mut(), name.as_ptr(), std::ptr::null_mut(), 0),
             0

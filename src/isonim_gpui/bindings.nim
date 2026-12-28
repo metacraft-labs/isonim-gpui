@@ -406,6 +406,13 @@ proc gpui_get_text_content*(node: GpuiElement; buf: pointer; bufLen: uint64): ui
 proc gpui_get_attribute*(node: GpuiElement; name: cstring; buf: pointer; bufLen: uint64): uint64
   {.importc: "gpui_get_attribute".}
 
+proc gpui_has_attribute*(node: GpuiElement; name: cstring): uint8
+  {.importc: "gpui_has_attribute".}
+  ## 1 when `node` carries `name`, including when the stored value is "".
+  ## 0 when the name is absent, `node` is nil, or the node is not in the
+  ## tree. `gpui_get_attribute` returns 0 in both the absent and the empty
+  ## case, so this is the query that tells those two apart.
+
 proc gpui_get_style*(node: GpuiElement; prop: cstring; buf: pointer; bufLen: uint64): uint64
   {.importc: "gpui_get_style".}
   ## The style `gpui_set_style` stored for `prop`, with the same buffer and
