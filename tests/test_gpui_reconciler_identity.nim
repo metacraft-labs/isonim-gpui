@@ -275,3 +275,114 @@ suite "NH-M3: GPUI reconciler preserves identity":
 
   test "the GPUI instance satisfies the whole contract":
     newGpuiReconciler().validate()
+
+## Empty attribute values. `getAttribute` answers "" both for a name that
+## is absent and for one set to "", so a reconcile that records a tracked
+## name only when that string is non-empty cannot see `disabled=""`.
+## Presence is read from `snapshotTree`, which lists every attribute the
+## program set, including an empty value. `propUpdates` is asserted so a
+## pass that never called `updateProps` fails even if a later read happens
+## to look right.
+
+proc listedAttr(n: GpuiElement; name: string): tuple[present: bool, value: string] =
+  ## Whether `name` is on `n`, and the value stored under it. Distinct from
+  ## `getAttribute`, which returns "" in both the absent and the empty case.
+  let snap = snapshotTree(n)
+  if snap.len == 0:
+    return (false, "")
+  for (k, v) in snap[0].attributes:
+    if k == name:
+      return (true, v)
+  (false, "")
+
+proc buttonTree(attrName: string; present: bool; value: string): GpuiElement =
+  let root = keyed("div", "root")
+  let btn = keyed("button", "btn", "Go")
+  if present:
+    r.setAttribute(btn, attrName, value)
+  r.appendChild(root, btn)
+  root
+
+template checkAttrTransition(attrName: string;
+                             oldPresent: bool; oldValue: string;
+                             newPresent: bool; newValue: string) =
+  gpui_reset_tree()
+  r = GpuiRenderer()
+  let before = buttonTree(attrName, oldPresent, oldValue)
+  let oldBtn = before.deepChild("btn")
+  let oldBtnId = nodeId(oldBtn)
+  doAssert oldBtnId != 0, "fixture: the live tree has no keyed button"
+  let oldListed = listedAttr(oldBtn, attrName)
+  doAssert oldListed.present == oldPresent,
+    "fixture: the live button's " & attrName & " presence is not what this case set"
+  if oldPresent:
+    doAssert oldListed.value == oldValue
+  # `getAttribute` keeps its result for both cases: "" when absent and ""
+  # when the stored value is empty.
+  if not oldPresent or oldValue.len == 0:
+    doAssert getAttribute(oldBtn, attrName) == ""
+
+  let after = buttonTree(attrName, newPresent, newValue)
+  var stats = ReconcileStats()
+  let surviving = newGpuiReconciler().reconcile(before, after, stats)
+  let kept = surviving.deepChild("btn")
+  check surviving != nil
+  check kept != nil
+  check nodeId(surviving) == nodeId(before)
+  check nodeId(kept) == oldBtnId
+  check stats.propUpdates == 1
+  check stats.placed == 0
+  check stats.moved == 0
+  check stats.removed == 0
+  let listed = listedAttr(kept, attrName)
+  check listed.present == newPresent
+  if newPresent:
+    check listed.value == newValue
+  if not newPresent or newValue.len == 0:
+    check getAttribute(kept, attrName) == ""
+  elif newPresent:
+    check getAttribute(kept, attrName) == newValue
+
+suite "GPUI reconciler records a present attribute with an empty value":
+
+  test "disabled: absent to empty":
+    checkAttrTransition("disabled", false, "", true, "")
+
+  test "disabled: empty to absent":
+    checkAttrTransition("disabled", true, "", false, "")
+
+  test "disabled: empty to true":
+    checkAttrTransition("disabled", true, "", true, "true")
+
+  test "disabled: true to empty":
+    checkAttrTransition("disabled", true, "true", true, "")
+
+  test "title: absent to empty":
+    checkAttrTransition("title", false, "", true, "")
+
+  test "title: empty to absent":
+    checkAttrTransition("title", true, "", false, "")
+
+  test "title: empty to true":
+    checkAttrTransition("title", true, "", true, "true")
+
+  test "title: true to empty":
+    checkAttrTransition("title", true, "true", true, "")
+
+  test "an IDENTICAL rebuild with an empty attribute touches the renderer zero times":
+    gpui_reset_tree()
+    r = GpuiRenderer()
+    let before = buttonTree("disabled", true, "")
+    let oldBtnId = nodeId(before.deepChild("btn"))
+    doAssert oldBtnId != 0
+    doAssert listedAttr(before.deepChild("btn"), "disabled") == (true, "")
+    doAssert getAttribute(before.deepChild("btn"), "disabled") == ""
+    let after = buttonTree("disabled", true, "")
+    var stats = ReconcileStats()
+    let surviving = newGpuiReconciler().reconcile(before, after, stats)
+    check nodeId(surviving) == nodeId(before)
+    check nodeId(surviving.deepChild("btn")) == oldBtnId
+    check stats.touched == 0
+    check stats.matched >= 2
+    check listedAttr(surviving.deepChild("btn"), "disabled") == (true, "")
+    check getAttribute(surviving.deepChild("btn"), "disabled") == ""
