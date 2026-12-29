@@ -124,6 +124,15 @@ gpui_linux = { package = "gpui-pre-linux", version = "=0.3.5", optional = true }
 # are the two features it does not itself enable, and `otherEventWithType:
 # …context:…` needs both. See `src/mac_event_loop.rs`.
 [target.'cfg(target_os = "macos")'.dependencies]
+# macOS text-smoothing policy (`window::apply_chromium_font_smoothing_policy`).
+# Both crates are ALREADY in this workspace's lock as transitive dependencies of
+# `gpui-pre-macos` 0.3.5, at exactly these versions, so naming them here adds a
+# dependency EDGE and no new crate. Optional, and reached only from the two
+# gpui features, so the featureless cdylib is unchanged by their presence.
+core-foundation = { version = "0.10", optional = true }
+core-foundation-sys = { version = "0.8.6", optional = true }
+# `atexit`, to drop the font-smoothing key again when the process ends.
+libc = { version = "0.2", optional = true }
 objc2 = { version = "0.6", optional = true }
 objc2-app-kit = { version = "0.3.2", default-features = false, optional = true, features = [
     "NSApplication",
@@ -136,15 +145,11 @@ objc2-foundation = { version = "0.3.2", default-features = false, optional = tru
     "NSNotification",
     "std",
 ] }
-# macOS text-smoothing policy (`window::apply_chromium_font_smoothing_policy`).
-# Both crates are ALREADY in this workspace's lock as transitive dependencies of
-# `gpui-pre-macos` 0.3.5, at exactly these versions, so naming them here adds a
-# dependency EDGE and no new crate. Optional, and reached only from the two
-# gpui features, so the featureless cdylib is unchanged by their presence.
-core-foundation = { version = "0.10", optional = true }
-core-foundation-sys = { version = "0.8.6", optional = true }
-# `atexit`, to drop the font-smoothing key again when the process ends.
-libc = { version = "0.2", optional = true }
+
+[dev-dependencies]
+gpui = { package = "gpui-pre", version = "=0.3.5", features = ["test-support"] }
+serde_json = "1"
+serial_test = "3"
 
 # `src/mac_window_frame.rs`'s regression test. Its own `main` rather than
 # libtest's, because AppKit creates windows only on the main thread and
@@ -183,8 +188,3 @@ required-features = ["gpui-headless"]
 name = "test_headless_render"
 harness = false
 required-features = ["gpui-headless"]
-
-[dev-dependencies]
-serial_test = "3"
-serde_json = "1"
-gpui = { package = "gpui-pre", version = "=0.3.5", features = ["test-support"] }

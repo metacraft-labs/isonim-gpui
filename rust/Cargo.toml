@@ -1,5 +1,5 @@
 [workspace]
-members = ["gpui-nim-shim", "gpui-kit-probe"]
+members = ["gpui-kit-probe", "gpui-nim-shim"]
 resolver = "2"
 
 # gpui-pre-linux 0.3.5 with three changes. First, a press's click count is decided by
