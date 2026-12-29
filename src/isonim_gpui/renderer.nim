@@ -655,6 +655,11 @@ proc getAttribute*(node: GpuiElement; name: string): string =
   buf.setLen(int(needed))
   buf
 
+proc hasAttribute*(node: GpuiElement; name: string): bool =
+  ## Whether `node` carries `name`. True for a present attribute whose
+  ## value is "", which `getAttribute` cannot distinguish from absence.
+  gpui_has_attribute(node, name.cstring) != 0
+
 type
   SnapshotNode* = object
     ## One node of `snapshotTree`.
