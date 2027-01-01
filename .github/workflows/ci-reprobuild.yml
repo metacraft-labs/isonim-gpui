@@ -176,6 +176,7 @@ jobs:
         with:
           env-flavor: reprobuild
           gh-token: ${{ github.token }}
+          repositories: isonim-gpui
 
       - name: repro build
         run: dev-exec repro build

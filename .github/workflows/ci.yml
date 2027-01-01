@@ -124,6 +124,7 @@ jobs:
         with:
           env-flavor: nix
           gh-token: ${{ github.token }}
+          repositories: isonim-gpui
           substituters: ${{ vars.SUBSTITUTERS }}
           trusted-public-keys: ${{ vars.TRUSTED_PUBLIC_KEYS }}
 
@@ -216,6 +217,7 @@ jobs:
         with:
           env-flavor: nix
           gh-token: ${{ github.token }}
+          repositories: isonim-gpui
           substituters: ${{ vars.SUBSTITUTERS }}
           trusted-public-keys: ${{ vars.TRUSTED_PUBLIC_KEYS }}
 
@@ -368,6 +370,7 @@ jobs:
         with:
           env-flavor: nix
           gh-token: ${{ github.token }}
+          repositories: isonim-gpui
           substituters: ${{ vars.SUBSTITUTERS }}
           trusted-public-keys: ${{ vars.TRUSTED_PUBLIC_KEYS }}
 
