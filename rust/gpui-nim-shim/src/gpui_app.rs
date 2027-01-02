@@ -2436,6 +2436,27 @@ pub fn apply_styles_to_div(
     el
 }
 
+/// What is drawn of an element's styles, as text, one field a line: the style
+/// `apply_styles_to_div` gives GPUI, then what the shim paints itself and
+/// GPUI's style therefore does not hold.
+#[cfg(any(feature = "gpui-backend", feature = "gpui-headless"))]
+pub fn describe_drawn_style(styles: &crate::render_sync::GpuiStyles) -> String {
+    let mut el = apply_styles_to_div(div(), styles);
+    let conic = styles
+        .background_image
+        .as_deref()
+        .and_then(crate::conic::parse_two_stop_conic)
+        .map(|c| (parse_color(&c.first), parse_color(&c.rest), c.fraction));
+    format!(
+        "{:#?}\nmask_image: {:?}\nconic: {:?}\nborder_stroke: {:?}\nletter_spacing: {:?}\n",
+        el.style(),
+        styles.mask_image.as_deref().and_then(parse_mask_url),
+        conic,
+        border_stroke(styles),
+        styles.letter_spacing.as_deref().and_then(parse_letter_spacing),
+    )
+}
+
 /// A CSS `font-weight` as GPUI's: the keywords and the hundreds.
 #[cfg(any(feature = "gpui-backend", feature = "gpui-headless"))]
 pub fn parse_font_weight(s: &str) -> FontWeight {

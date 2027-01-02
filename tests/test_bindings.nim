@@ -293,6 +293,8 @@ static:
   # --- Render plan inspection ---
   assert compiles(gpui_render_plan_json(e))
   assert compiles(gpui_free_string(nil))
+  assert compiles(block:
+    var x: pointer = gpui_drawn_style(e))
   # Declared by 06acc9f without a check here, which left this file red
   # (the completeness scan above names it); covered alongside the free.
   assert compiles(block:

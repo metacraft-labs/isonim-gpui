@@ -1599,7 +1599,30 @@ pub extern "C" fn gpui_window_cursor() -> *mut c_char {
         .unwrap_or(std::ptr::null_mut())
 }
 
-/// Free a string returned by `gpui_render_plan_json`.
+/// The style `node` is drawn with, as text (`gpui_app::describe_drawn_style`),
+/// for a test that compares it with and without a declaration. The render plan
+/// holds what was parsed; this is what GPUI gets. Null for a null or missing
+/// node, and in a build without GPUI. Free with `gpui_free_string`.
+#[no_mangle]
+pub extern "C" fn gpui_drawn_style(node: *mut GpuiElement) -> *mut c_char {
+    let node_id = unsafe { handle_to_node_id(node) };
+    if node_id.is_null() {
+        return std::ptr::null_mut();
+    }
+    #[cfg(any(feature = "gpui-backend", feature = "gpui-headless"))]
+    {
+        let styles = match lock_tree().get(node_id) {
+            Some(n) => render_sync::GpuiStyles::from_node(n),
+            None => return std::ptr::null_mut(),
+        };
+        if let Ok(text) = std::ffi::CString::new(gpui_app::describe_drawn_style(&styles)) {
+            return text.into_raw();
+        }
+    }
+    std::ptr::null_mut()
+}
+
+/// Free a string returned by `gpui_render_plan_json` or `gpui_drawn_style`.
 #[no_mangle]
 pub extern "C" fn gpui_free_string(ptr: *mut c_char) {
     if !ptr.is_null() {

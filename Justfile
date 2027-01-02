@@ -138,6 +138,13 @@ test-gui-window-frame:
 test-window-backend:
     LD_LIBRARY_PATH=rust/target/debug:${LD_LIBRARY_PATH:-} nim c -r --nimcache:nimcache/test_window_backend tests/test_window_backend.nim
 
+# What the renderer says it shows of CSS (`isonim_gpui/css_capabilities`)
+# against the style GPUI is given. Leaves the headless shim behind: run
+# `just rust-build` before a suite that needs the default one.
+test-css-capabilities:
+    cd rust && cargo build --features gpui-headless
+    LD_LIBRARY_PATH=rust/target/debug:${LD_LIBRARY_PATH:-} nim c -r --nimcache:nimcache/test_renderer_css_capabilities tests/test_renderer_css_capabilities.nim
+
 # macOS only: the window a launch opens is active and its application is the
 # frontmost one (the shim activates it when the window opens, `gpui_app.rs`).
 # Needs a live, unlocked GUI session and the windowed shim (`just plat37-shims`).

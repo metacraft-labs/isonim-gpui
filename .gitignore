@@ -46,6 +46,7 @@ tests/test_gui_keyboard_no_keymap
 tests/test_gui_conic
 tests/test_window_environment
 tests/test_window_backend
+tests/test_renderer_css_capabilities
 tests/test_nimcache_is_worktree_local
 
 # Repro development environment cache

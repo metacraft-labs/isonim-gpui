@@ -450,7 +450,25 @@ if [ "$WITH_GPUI" -eq 1 ]; then
 			awk '{s+=$1} END {print s+0}')"
 		REPORT+=("$(printf '%-46s rc=%-3s cases=%s (not in total)' "rust: --features $feat" "$cargo_rc" "$feat_cases")")
 	done
+
+	# What the CSS list (`isonim_gpui/css_capabilities`) says against what
+	# GPUI is given, which only a shim with GPUI in it can tell. The suites
+	# below need the featureless shim back, which the second build restores.
+	echo ""
+	echo "--- nim: tests/test_renderer_css_capabilities.nim (shim with gpui-headless)"
+	css_out="$( (cd rust && cargo build --features gpui-headless) 2>&1 &&
+		nim c -r --hints:off --warnings:off \
+			--nimcache:"$NIMCACHE_ROOT/test_renderer_css_capabilities" \
+			tests/test_renderer_css_capabilities.nim 2>&1)"
+	css_rc=$?
+	printf '%s\n' "$css_out" | tail -25
+	css_cases="$(printf '%s\n' "$css_out" | grep -c -E '^[[:space:]]*\[OK\] ')"
+	[ "$css_rc" -eq 0 ] && [ "$css_cases" -ge 1 ] ||
+		failed_steps+=("nim: test_renderer_css_capabilities (rc=$css_rc, $css_cases cases)")
+	REPORT+=("$(printf '%-46s rc=%-3s cases=%s (not in total)' "nim: test_renderer_css_capabilities" "$css_rc" "$css_cases")")
+	(cd rust && cargo build) >/dev/null 2>&1 || failed_steps+=("rust: cargo build after the CSS suite")
 else
+	REPORT+=("$(printf '%-46s %s' "nim: test_renderer_css_capabilities" "NOT RUN — pass --with-gpui")")
 	REPORT+=("$(printf '%-46s %s' "rust: --features gpui-backend" "NOT RUN — pass --with-gpui")")
 	REPORT+=("$(printf '%-46s %s' "rust: --features gpui-headless" "NOT RUN — pass --with-gpui")")
 fi

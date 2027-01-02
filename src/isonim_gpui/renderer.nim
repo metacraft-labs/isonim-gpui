@@ -911,6 +911,15 @@ proc renderPlanJson*(r: GpuiRenderer; root: GpuiElement): string =
   result = $cstr
   gpui_free_string(raw)
 
+proc drawnStyle*(r: GpuiRenderer; node: GpuiElement): string =
+  ## The style `node` is drawn with, one field a line, for a test that
+  ## compares it with and without a declaration. "" in a build without GPUI.
+  let raw = gpui_drawn_style(node)
+  if raw == nil:
+    return ""
+  result = $cast[cstring](raw)
+  gpui_free_string(raw)
+
 proc renderPlanElementCount*(r: GpuiRenderer; root: GpuiElement): int =
   ## Return the total number of elements in the render plan rooted at `root`.
   int(gpui_render_plan_element_count(root))

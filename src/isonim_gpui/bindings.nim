@@ -659,6 +659,11 @@ proc gpui_window_cursor*(): pointer
 proc gpui_render_plan_json*(root: GpuiElement): pointer
   {.importc: "gpui_render_plan_json".}
 
+proc gpui_drawn_style*(node: GpuiElement): pointer
+  {.importc: "gpui_drawn_style".}
+  ## The style `node` is drawn with, as text. Nil in a build without GPUI.
+  ## Free with `gpui_free_string`.
+
 proc gpui_free_string*(p: pointer)
   {.importc: "gpui_free_string".}
 
